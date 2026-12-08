@@ -1,0 +1,9 @@
+# Temporary exceptions only: every entry needs a reason and an expiry (exp:YYYY-MM-DD).
+# After the expiry date Trivy reports the CVE again.
+
+# OpenSSL QUIC denial-of-service bugs in the dhi.io/python:3.15 base image
+# (openssl 3.5.9-1~deb13u1+dhi2, fixed in 3.5.10). Not reachable: uvicorn serves
+# HTTP/1.1 and Python's ssl module doesn't expose QUIC.
+# Remove once dhi.io/python:3.15 ships openssl >= 3.5.10 and the Dockerfile digest is updated.
+CVE-2026-107494 exp:2027-01-08
+CVE-2026-124709 exp:2027-01-08
