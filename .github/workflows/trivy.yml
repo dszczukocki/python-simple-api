@@ -25,6 +25,7 @@ jobs:
         with:
           persist-credentials: false # no job pushes; keep the token off disk
 
+      # Gate: fails on HIGH/CRITICAL findings that have a fix. Respects .trivyignore.
       - name: Trivy filesystem scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
         env:
@@ -36,13 +37,30 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+          format: table
+
+      # Report: everything HIGH/CRITICAL, including CVEs with no fix and ones accepted in
+      # .trivyignore, so the Security tab shows the full picture. Never fails the job.
+      - name: Trivy filesystem scan (report)
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
+        env:
+          TRIVY_DISABLE_TELEMETRY: "true"
+          TRIVY_IGNOREFILE: /dev/null # don't apply .trivyignore to the report
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+          skip-setup-trivy: true # installed by the previous step
           format: sarif
           limit-severities-for-sarif: true # otherwise SARIF ignores the severity filter
           output: trivy-results.sarif
 
-      # Shows findings as PR annotations and in the Security tab; runs even when the scan fails
+      # Shows findings as PR annotations and in the Security tab
       - name: Upload results to code scanning
-        if: always()
+        if: ${{ !cancelled() }}
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: trivy-results.sarif
