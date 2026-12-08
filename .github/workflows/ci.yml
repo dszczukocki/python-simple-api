@@ -10,10 +10,10 @@ on:
 permissions:
   contents: read
 
-# Private repos pay for minutes: cancel superseded runs on the same branch/PR
+# Cancel superseded PR runs (every main commit still gets a full run)
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ci:
@@ -27,20 +27,49 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install Python (from .python-version)
-        run: uv python install
-
+      # Also installs the Python version from .python-version
       - name: Install project
-        run: uv sync --locked --all-extras --dev
+        run: uv sync --locked
 
       - name: Lint
-        run: uvx ruff check .
+        run: uv run ruff check .
 
       - name: Format check
-        run: uvx ruff format --check .
+        run: uv run ruff format --check .
 
       - name: Test
         run: uv run pytest
 
       - name: Build
         run: uv build
+
+  trivy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      security-events: write # to upload SARIF to code scanning
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.35.0
+        env:
+          TRIVY_DISABLE_TELEMETRY: "true"
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: sarif
+          limit-severities-for-sarif: true # otherwise SARIF ignores the severity filter
+          output: trivy-results.sarif
+
+      # Shows findings as PR annotations and in the Security tab; runs even when the scan fails
+      - name: Upload results to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
