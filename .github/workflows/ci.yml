@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 
-# Private repos pay for minutes: cancel superseded PR runs (every main commit still gets a full run)
+# Cancel superseded PR runs (every main commit still gets a full run)
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -46,6 +46,9 @@ jobs:
   trivy:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    permissions:
+      contents: read
+      security-events: write # to upload SARIF to code scanning
     steps:
       - uses: actions/checkout@v7
 
@@ -60,4 +63,13 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
-          format: table
+          format: sarif
+          limit-severities-for-sarif: true # otherwise SARIF ignores the severity filter
+          output: trivy-results.sarif
+
+      # Shows findings as PR annotations and in the Security tab; runs even when the scan fails
+      - name: Upload results to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
