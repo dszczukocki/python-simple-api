@@ -1,0 +1,22 @@
+[project]
+name = "python-simple-api"
+version = "0.1.0"
+description = "Python simple api project"
+readme = "README.md"
+authors = [
+    { name = "JD", email = "invalid@example.com" }
+]
+requires-python = ">=3.15"
+dependencies = []
+
+[project.scripts]
+python-simple-api = "python_simple_api:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
