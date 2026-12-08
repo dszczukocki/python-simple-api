@@ -1,0 +1,5 @@
+rules:
+  dependabot-cooldown:
+    config:
+      # Matches cooldown.default-days in dependabot.yml (zizmor's default minimum is 7)
+      days: 3

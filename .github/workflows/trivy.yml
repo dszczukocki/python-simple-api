@@ -1,0 +1,48 @@
+name: Trivy
+
+on:
+  # Called from ci.yml on every PR and push to main
+  workflow_call:
+  workflow_dispatch:
+  # Re-scan main for newly published CVEs. Kept rare on purpose:
+  # run on demand via Actions -> Trivy -> "Run workflow".
+  schedule:
+    - cron: "0 6 1 1 *" # 06:00 UTC on 1 January
+
+# Least privilege for GITHUB_TOKEN
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      security-events: write # to upload SARIF to code scanning
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # no job pushes; keep the token off disk
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        env:
+          TRIVY_DISABLE_TELEMETRY: "true"
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: sarif
+          limit-severities-for-sarif: true # otherwise SARIF ignores the severity filter
+          output: trivy-results.sarif
+
+      # Shows findings as PR annotations and in the Security tab; runs even when the scan fails
+      - name: Upload results to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-results.sarif

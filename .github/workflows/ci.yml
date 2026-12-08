@@ -20,10 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # no job pushes; keep the token off disk
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
@@ -37,6 +39,10 @@ jobs:
       - name: Format check
         run: uv run ruff format --check .
 
+      - name: Type check
+        run: uv run mypy
+
+      # Fails below the coverage minimum (fail_under in pyproject.toml)
       - name: Test
         run: uv run pytest
 
@@ -44,32 +50,8 @@ jobs:
         run: uv build
 
   trivy:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # Same scan also runs on its own schedule (see trivy.yml)
+    uses: $/.github/workflows/trivy.yml
     permissions:
       contents: read
-      security-events: write # to upload SARIF to code scanning
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Trivy filesystem scan
-        uses: aquasecurity/trivy-action@0.35.0
-        env:
-          TRIVY_DISABLE_TELEMETRY: "true"
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,secret,misconfig
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-          format: sarif
-          limit-severities-for-sarif: true # otherwise SARIF ignores the severity filter
-          output: trivy-results.sarif
-
-      # Shows findings as PR annotations and in the Security tab; runs even when the scan fails
-      - name: Upload results to code scanning
-        if: always()
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-results.sarif
+      security-events: write # granted to the called workflow for the SARIF upload

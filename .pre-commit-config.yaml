@@ -1,0 +1,24 @@
+# Install once with: uv run pre-commit install
+# Hooks run the tool versions pinned in uv.lock, so they match CI.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --locked ruff check --fix
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --locked ruff format
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      - id: zizmor
+        name: zizmor (GitHub Actions security lint)
+        entry: uv run --locked zizmor --offline
+        language: system
+        files: ^\.github/(workflows/.*\.ya?ml|dependabot\.ya?ml)$
