@@ -2,7 +2,29 @@
 # Insights -> Dependency graph -> Dependabot -> "Check for updates".
 # Dependabot requires a schedule, so it is set to the longest interval.
 version: 2
+
+# Docker Hardened Images need a login to pull. These are Dependabot secrets
+# (Settings -> Secrets and variables -> Dependabot), separate from Actions secrets.
+registries:
+  dhi:
+    type: docker-registry
+    url: dhi.io
+    username: ${{secrets.DOCKERHUB_USERNAME}}
+    password: ${{secrets.DOCKERHUB_TOKEN}}
+
 updates:
+  # Base images in the Dockerfile (bumps tag + digest together)
+  - package-ecosystem: docker
+    directory: /
+    registries: [dhi]
+    schedule:
+      interval: yearly
+    groups:
+      docker:
+        patterns: ["*"]
+    cooldown:
+      default-days: 3
+
   - package-ecosystem: uv
     directory: /
     schedule:
