@@ -225,3 +225,4 @@ __marimo__/
 # IntelliJ
 .idea/
 *.iml
+http-client.private.env.json
