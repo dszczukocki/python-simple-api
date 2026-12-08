@@ -22,6 +22,27 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "httpx2>=2.18.1",
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
+    "zizmor>=1.33.1",
 ]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+# Coverage runs on every pytest invocation, so local runs match CI
+addopts = ["--cov"]
+
+[tool.coverage.run]
+source = ["python_simple_api"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 60
+show_missing = true

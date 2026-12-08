@@ -2,6 +2,7 @@
 
 import os
 import secrets
+from collections.abc import Callable
 from itertools import count
 from typing import Annotated
 
@@ -48,7 +49,7 @@ def required_env(name: str) -> str:
     return value
 
 
-def admin_guard(username: str, password: str):
+def admin_guard(username: str, password: str) -> Callable[[HTTPBasicCredentials], None]:
     def require_admin(
         credentials: Annotated[HTTPBasicCredentials, Depends(security)],
     ) -> None:

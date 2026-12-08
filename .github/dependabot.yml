@@ -1,0 +1,24 @@
+# Version updates are meant to be triggered by hand:
+# Insights -> Dependency graph -> Dependabot -> "Check for updates".
+# Dependabot requires a schedule, so it is set to the longest interval.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: yearly
+    groups:
+      python:
+        patterns: ["*"]
+    cooldown:
+      default-days: 3
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: yearly
+    groups:
+      actions:
+        patterns: ["*"]
+    cooldown:
+      default-days: 3
