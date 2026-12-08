@@ -63,6 +63,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      security-events: write # to upload the image scan SARIF on main
     env:
       # Local tag used between the build, scan and push steps
       SCAN_TAG: python-simple-api:scan
@@ -108,6 +109,7 @@ jobs:
 
       # Build into the local Docker engine first so it can be scanned before anything is pushed
       - name: Build image
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -116,8 +118,9 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # Printed as a table in the job log: image findings don't map to repo files,
-      # so SARIF would never show them as PR annotations.
+      # Gate: fails on HIGH/CRITICAL findings that have a fix. Respects .trivyignore.
+      # Printed as a table: image findings don't map to repo files, so they never
+      # show up as PR annotations.
       - name: Trivy image scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
         env:
@@ -130,6 +133,32 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
           format: table
+
+      # Report (main only): the image's HIGH/CRITICAL CVEs, including unfixed and
+      # .trivyignore'd ones, tracked as alerts in the Security tab. Never fails the job.
+      - name: Trivy image scan (report)
+        if: ${{ !cancelled() && github.event_name == 'push' && steps.build.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
+        env:
+          TRIVY_DISABLE_TELEMETRY: "true"
+          TRIVY_IGNOREFILE: /dev/null # don't apply .trivyignore to the report
+        with:
+          scan-type: image
+          image-ref: ${{ env.SCAN_TAG }}
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+          skip-setup-trivy: true # installed by the gate step
+          format: sarif
+          limit-severities-for-sarif: true # otherwise SARIF ignores the severity filter
+          output: trivy-image.sarif
+
+      - name: Upload image scan to code scanning
+        if: ${{ !cancelled() && github.event_name == 'push' && steps.build.outcome == 'success' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
 
       # Same build again for both platforms (amd64 served from cache), now with SBOM +
       # provenance, pushed only from main. Only the amd64 image is scanned above; both
