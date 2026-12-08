@@ -1,0 +1,70 @@
+# Start the server first: uv run --env-file .env python-simple-api
+# Select the "local" environment (see README) for the admin credentials.
+# "Add a review" saves reviewId, so run it before the admin modify/delete requests.
+@host = http://127.0.0.1:8000
+
+
+##############################################
+# USER (no auth)
+##############################################
+
+### List books
+GET {{host}}/books
+
+### Get one book
+GET {{host}}/books/1
+
+### Add a review
+POST {{host}}/books/1/reviews
+Content-Type: application/json
+
+{
+  "author": "Ann",
+  "comment": "Great book",
+  "rating": 5
+}
+
+> {% client.global.set("reviewId", response.body.id); %}
+
+### List reviews
+GET {{host}}/books/1/reviews
+
+### Rating out of range, expect 422
+POST {{host}}/books/1/reviews
+Content-Type: application/json
+
+{
+  "author": "Bob",
+  "comment": "Too good",
+  "rating": 6
+}
+
+### Unknown book, expect 404
+GET {{host}}/books/99
+
+### Delete without auth, expect 401
+DELETE {{host}}/books/1/reviews/{{reviewId}}
+
+
+##############################################
+# ADMIN (basic auth)
+##############################################
+
+### Modify a review
+PUT {{host}}/books/1/reviews/{{reviewId}}
+Authorization: Basic {{adminUser}} {{adminPassword}}
+Content-Type: application/json
+
+{
+  "author": "Ann",
+  "comment": "Edited by admin",
+  "rating": 4
+}
+
+### Delete a review
+DELETE {{host}}/books/1/reviews/{{reviewId}}
+Authorization: Basic {{adminUser}} {{adminPassword}}
+
+### Wrong password, expect 401
+DELETE {{host}}/books/1/reviews/{{reviewId}}
+Authorization: Basic {{adminUser}} wrong
