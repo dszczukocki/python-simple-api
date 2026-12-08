@@ -3,3 +3,8 @@ rules:
     config:
       # Matches cooldown.default-days in dependabot.yml (zizmor's default minimum is 7)
       days: 3
+
+  # Suggests the `$/...` self-repository syntax for local reusable workflows.
+  # actionlint rejects it and GitHub's docs only describe `./...`, so keep `./`.
+  self-repository:
+    disable: true

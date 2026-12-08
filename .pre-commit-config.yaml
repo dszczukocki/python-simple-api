@@ -17,6 +17,14 @@ repos:
         types_or: [python, pyi]
         require_serial: true
 
+      # Workflow correctness: syntax, expressions, job/step references.
+      # Also checks `run:` scripts when shellcheck is on PATH (shellcheck-py provides it).
+      - id: actionlint
+        name: actionlint (GitHub Actions correctness lint)
+        entry: uv run --locked actionlint
+        language: system
+        files: ^\.github/workflows/.*\.ya?ml$
+
       - id: zizmor
         name: zizmor (GitHub Actions security lint)
         entry: uv run --locked zizmor --offline
