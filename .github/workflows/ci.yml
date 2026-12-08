@@ -63,7 +63,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      security-events: write # to upload the image scan SARIF
     env:
       # Local tag used between the build, scan and push steps
       SCAN_TAG: python-simple-api:scan
@@ -110,6 +109,8 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Printed as a table in the job log: image findings don't map to repo files,
+      # so SARIF would never show them as PR annotations.
       - name: Trivy image scan
         uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
         env:
@@ -121,16 +122,7 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
-          format: sarif
-          limit-severities-for-sarif: true # otherwise SARIF ignores the severity filter
-          output: trivy-image.sarif
-
-      - name: Upload image scan to code scanning
-        if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          sarif_file: trivy-image.sarif
-          category: trivy-image
+          format: table
 
       # Same build again (served from cache), now with SBOM + provenance, pushed only from main
       - name: Push image
