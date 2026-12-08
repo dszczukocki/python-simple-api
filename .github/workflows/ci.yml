@@ -51,7 +51,7 @@ jobs:
 
   trivy:
     # Same scan also runs on its own schedule (see trivy.yml)
-    uses: $/.github/workflows/trivy.yml
+    uses: ./.github/workflows/trivy.yml
     permissions:
       contents: read
       security-events: write # granted to the called workflow for the SARIF upload
