@@ -7,7 +7,7 @@
 # Images are pinned by digest and written inline (not via ARG) so Dependabot can update them.
 
 # ---------- build ----------
-FROM dhi.io/python:3.15-dev@sha256:f1e7def2527bba3205749c11b13b401c5ec2e0bd3ef91f71be380c0e64a95ae0 AS build
+FROM dhi.io/python:3.15-dev@sha256:7de97033c82e206e3fade055150ca6b081d12efe21f2725bdbd7918c76611944 AS build
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af /uv /usr/local/bin/uv
 
@@ -32,7 +32,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
 # ---------- runtime ----------
-FROM dhi.io/python:3.15@sha256:e8b42dfa624fca10140536ae2244c711c772f8fd03ee2f860bfb482299a05f1d AS runtime
+FROM dhi.io/python:3.15@sha256:b4f7d664c50bffe12d36d597ad8e8ac4e61c51926236b2cfa3a8a6d8e4bdf789 AS runtime
 
 WORKDIR /app
 # Only the virtualenv: no uv, no sources, no build tools
